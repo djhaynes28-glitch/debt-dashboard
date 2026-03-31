@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Debt Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { background:#000; color:#fff; font-family:Arial; margin:0; padding:20px }
+    .card { background:#111; padding:15px; border-radius:12px; margin-bottom:15px }
+    input { width:100%; padding:8px; margin-top:5px; background:#000; color:#fff; border:1px solid #333 }
+    button { padding:10px; border:none; border-radius:8px; cursor:pointer }
+    .green { color:#22c55e }
+    .red { color:#ef4444 }
+  </style>
+</head>
+<body>
+
+<div id="lockScreen">
+  <div class="card">
+    <h2>🔒 Enter Password</h2>
+    <input type="password" id="passwordInput" placeholder="Enter password">
+    <button onclick="unlock()">Unlock</button>
+    <p id="error" style="color:red"></p>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+
+  <div class="card">
+    <h2>Debt Progress</h2>
+    <canvas id="chart"></canvas>
+  </div>
+
+  <div class="card">
+    <h2>10th Check</h2>
+    <div id="check10"></div>
+    <p id="remaining10"></p>
+  </div>
+
+  <div class="card">
+    <h2>25th Check</h2>
+    <div id="check25"></div>
+    <p id="remaining25"></p>
+  </div>
+
+</div>
+
+<script>
+const data = {
+  password: localStorage.getItem("pass") || null,
+  paycheck: 1682,
+  bills10: [
+    {name:"Fidelity", amt:150},
+    {name:"NFCU (Amex)", amt:300},
+    {name:"SoFi", amt:573},
+    {name:"Earnest", amt:398},
+    {name:"Capital One", amt:225}
+  ],
+  bills25: [
+    {name:"Fidelity", amt:150},
+    {name:"Xfinity", amt:85},
+    {name:"DTE", amt:250},
+    {name:"Discover", amt:230}
+  ],
+  totalDebt: 14652+13014+7557+2987+2906+3594+8000,
+  totalLimit: 15000+13500+7700+3000+2906+3594+8000
+}
+
+function unlock(){
+  const input=document.getElementById("passwordInput").value
+
+  if(!data.password){
+    localStorage.setItem("pass", input)
+    data.password=input
+  }
+
+  if(input===data.password){
+    document.getElementById("lockScreen").style.display="none"
+    document.getElementById("app").style.display="block"
+    render()
+  }else{
+    document.getElementById("error").innerText="Wrong password"
+  }
+}
+
+function render(){
+  let total10=0
+  let total25=0
+
+  const c10=document.getElementById("check10")
+  const c25=document.getElementById("check25")
+
+  c10.innerHTML=""
+  c25.innerHTML=""
+
+  data.bills10.forEach(b=>{
+    total10+=b.amt
+    c10.innerHTML+=`<p>${b.name} - $${b.amt}</p>`
+  })
+
+  data.bills25.forEach(b=>{
+    total25+=b.amt
+    c25.innerHTML+=`<p>${b.name} - $${b.amt}</p>`
+  })
+
+  document.getElementById("remaining10").innerHTML=
+    "Remaining: <span class='"+(data.paycheck-total10<0?"red":"green")+"'>$"+(data.paycheck-total10)+"</span>"
+
+  document.getElementById("remaining25").innerHTML=
+    "Remaining: <span class='"+(data.paycheck-total25<0?"red":"green")+"'>$"+(data.paycheck-total25)+"</span>"
+
+  new Chart(document.getElementById("chart"),{
+    type:"doughnut",
+    data:{
+      labels:["Paid","Remaining"],
+      datasets:[{
+        data:[data.totalLimit-data.totalDebt,data.totalDebt],
+        backgroundColor:["#22c55e","#ef4444"]
+      }]
+    }
+  })
+}
+</script>
+
+</body>
+</html>

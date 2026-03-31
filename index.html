@@ -1,127 +1,457 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Debt Dashboard</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    body { background:#000; color:#fff; font-family:Arial; margin:0; padding:20px }
-    .card { background:#111; padding:15px; border-radius:12px; margin-bottom:15px }
-    input { width:100%; padding:8px; margin-top:5px; background:#000; color:#fff; border:1px solid #333 }
-    button { padding:10px; border:none; border-radius:8px; cursor:pointer }
-    .green { color:#22c55e }
-    .red { color:#ef4444 }
+    :root {
+      --bg: #000000;
+      --panel: #111111;
+      --panel-2: #181818;
+      --border: #2b2b2b;
+      --text: #f5f5f5;
+      --muted: #a3a3a3;
+      --green: #22c55e;
+      --red: #ef4444;
+      --cyan: #22d3ee;
+      --yellow: #facc15;
+      --purple: #c084fc;
+      --blue: #60a5fa;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+      padding: 18px;
+    }
+    .wrap { max-width: 1200px; margin: 0 auto; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .grid { display: grid; gap: 16px; }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    h1,h2,h3,p { margin: 0; }
+    h1 { font-size: 30px; color: var(--cyan); margin-bottom: 6px; }
+    h2 { font-size: 22px; margin-bottom: 12px; }
+    h3 { font-size: 18px; margin-bottom: 10px; }
+    .muted { color: var(--muted); }
+    .value { font-size: 28px; font-weight: bold; margin-top: 8px; }
+    .green { color: var(--green); }
+    .red { color: var(--red); }
+    .yellow { color: var(--yellow); }
+    .purple { color: var(--purple); }
+    .blue { color: var(--blue); }
+    .cyan { color: var(--cyan); }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .row:last-child { border-bottom: none; }
+    .pill {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(34,211,238,.12);
+      color: var(--cyan);
+      font-size: 12px;
+      font-weight: bold;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      margin-top: 6px;
+      background: #090909;
+      color: white;
+      border: 1px solid #333;
+      border-radius: 10px;
+    }
+    button {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .btn-cyan { background: var(--cyan); color: #000; }
+    .btn-dark { background: #222; color: #fff; border: 1px solid #333; }
+    .btn-red { background: #3a1010; color: #ffb4b4; border: 1px solid #6b1f1f; }
+    .summary-box {
+      background: var(--panel-2);
+      border-radius: 14px;
+      padding: 14px;
+      border: 1px solid rgba(255,255,255,.06);
+    }
+    .progress {
+      width: 100%;
+      height: 12px;
+      background: #222;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 12px;
+    }
+    .progress > div {
+      height: 100%;
+      background: linear-gradient(90deg, var(--green), #84cc16);
+    }
+    .small { font-size: 13px; }
+    .top-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    .hidden { display: none; }
+    canvas { max-height: 300px; }
+    .note {
+      background: rgba(96,165,250,.08);
+      border: 1px solid rgba(96,165,250,.25);
+      color: #cde3ff;
+      padding: 14px;
+      border-radius: 14px;
+      margin-top: 12px;
+    }
   </style>
 </head>
 <body>
+<div class="wrap">
 
-<div id="lockScreen">
-  <div class="card">
-    <h2>🔒 Enter Password</h2>
-    <input type="password" id="passwordInput" placeholder="Enter password">
-    <button onclick="unlock()">Unlock</button>
-    <p id="error" style="color:red"></p>
-  </div>
-</div>
-
-<div id="app" style="display:none">
-
-  <div class="card">
-    <h2>Debt Progress</h2>
-    <canvas id="chart"></canvas>
+  <div id="lockScreen" class="card">
+    <h2>🔒 Debt Dashboard Lock</h2>
+    <p class="muted" style="margin-bottom:14px">First time: create a password. After that, enter it to unlock.</p>
+    <input type="password" id="passwordInput" placeholder="Enter password" />
+    <input type="password" id="passwordConfirm" placeholder="Confirm password (first time only)" />
+    <div class="top-actions">
+      <button class="btn-cyan" onclick="unlockApp()">Open Dashboard</button>
+    </div>
+    <p id="lockError" class="red small" style="margin-top:10px"></p>
   </div>
 
-  <div class="card">
-    <h2>10th Check</h2>
-    <div id="check10"></div>
-    <p id="remaining10"></p>
-  </div>
+  <div id="app" class="hidden">
+    <div class="card">
+      <h1>Debt Payoff Dashboard</h1>
+      <p class="muted">This version keeps the full details and works as a single-file app for Vercel and your phone.</p>
+      <div class="top-actions">
+        <button class="btn-dark" onclick="lockNow()">Lock Now</button>
+        <button class="btn-red" onclick="resetAll()">Reset Saved Data</button>
+      </div>
+    </div>
 
-  <div class="card">
-    <h2>25th Check</h2>
-    <div id="check25"></div>
-    <p id="remaining25"></p>
-  </div>
+    <div class="grid grid-3">
+      <div class="card">
+        <p class="muted">Check Amount</p>
+        <div class="value green" id="checkAmountValue"></div>
+        <input type="number" id="checkAmountInput" onchange="updateCheckAmount(this.value)" />
+      </div>
+      <div class="card">
+        <p class="muted">Second Job / Month</p>
+        <div class="value cyan" id="secondJobValue"></div>
+        <input type="number" id="secondJobInput" onchange="updateSecondJob(this.value)" />
+      </div>
+      <div class="card">
+        <p class="muted">Monthly Income Total</p>
+        <div class="value blue" id="monthlyIncomeValue"></div>
+      </div>
+    </div>
 
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="row" style="border-bottom:none; padding-top:0">
+          <div>
+            <h2 class="cyan">Debt Progress</h2>
+            <p class="muted">Paid vs remaining</p>
+          </div>
+          <span class="pill" id="percentPaidPill"></span>
+        </div>
+        <canvas id="chart"></canvas>
+      </div>
+
+      <div class="card">
+        <h2 class="green">Check Breakdown</h2>
+        <div class="grid grid-2">
+          <div class="summary-box">
+            <h3 class="cyan">10th Check</h3>
+            <div id="check10List"></div>
+            <div class="row"><strong>Total</strong><strong id="check10Total"></strong></div>
+            <div class="row"><strong>Remaining</strong><strong id="check10Remaining"></strong></div>
+          </div>
+          <div class="summary-box">
+            <h3 class="cyan">25th Check</h3>
+            <div id="check25List"></div>
+            <div class="row"><strong>Total</strong><strong id="check25Total"></strong></div>
+            <div class="row"><strong>Remaining</strong><strong id="check25Remaining"></strong></div>
+          </div>
+        </div>
+        <div class="note" id="smartNote"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="yellow">Recurring Bills, ACHs, and Dates</h2>
+      <p class="muted" style="margin-bottom:12px">This is the full list you gave me. You can edit any amount or date below.</p>
+      <div id="billsList"></div>
+    </div>
+
+    <div class="card">
+      <h2 class="purple">Debt Accounts</h2>
+      <div id="debtsList"></div>
+    </div>
+  </div>
 </div>
 
 <script>
-const data = {
-  password: localStorage.getItem("pass") || null,
+const STORAGE_KEY = 'simple-debt-dashboard-v2';
+const PASSWORD_KEY = 'simple-debt-dashboard-password-v2';
+const SESSION_KEY = 'simple-debt-dashboard-session-v2';
+let chartInstance = null;
+
+const defaultData = {
   paycheck: 1682,
-  bills10: [
-    {name:"Fidelity", amt:150},
-    {name:"NFCU (Amex)", amt:300},
-    {name:"SoFi", amt:573},
-    {name:"Earnest", amt:398},
-    {name:"Capital One", amt:225}
+  secondJobMonthly: 2800,
+  debts: [
+    { name: 'Amex', balance: 14652, limit: 15000, min: 315 },
+    { name: 'Discover', balance: 13014, limit: 13500, min: 240 },
+    { name: 'Capital One Visa', balance: 7557, limit: 7700, min: 225 },
+    { name: 'UMCU', balance: 2987, limit: 3000, min: 100 },
+    { name: 'Loan 1', balance: 2906.08, limit: 2906.08, min: 133 },
+    { name: 'Loan 2', balance: 3594.33, limit: 3594.33, min: 93 },
+    { name: 'Loan 3', balance: 8000, limit: 8000, min: 171 }
   ],
-  bills25: [
-    {name:"Fidelity", amt:150},
-    {name:"Xfinity", amt:85},
-    {name:"DTE", amt:250},
-    {name:"Discover", amt:230}
-  ],
-  totalDebt: 14652+13014+7557+2987+2906+3594+8000,
-  totalLimit: 15000+13500+7700+3000+2906+3594+8000
+  bills: [
+    { name: 'Fidelity', amount: 150, dueDay: 10, group: '10th' },
+    { name: 'NFCU (Amex)', amount: 300, dueDay: 10, group: '10th' },
+    { name: 'SoFi', amount: 573, dueDay: 10, group: '10th' },
+    { name: 'vidIQ', amount: 20, dueDay: 10, group: '10th' },
+    { name: 'Canva', amount: 15, dueDay: 10, group: '10th' },
+    { name: 'Avant Loan (Loan 1)', amount: 133, dueDay: 10, group: '10th' },
+    { name: 'Earnest Loan', amount: 398, dueDay: 10, group: '10th' },
+    { name: 'Capital One', amount: 225, dueDay: 10, group: '10th' },
+    { name: 'Fidelity', amount: 150, dueDay: 25, group: '25th' },
+    { name: 'Xfinity', amount: 85, dueDay: 25, group: '25th' },
+    { name: 'DTE', amount: 250, dueDay: 25, group: '25th' },
+    { name: 'YouTube Premium', amount: 14, dueDay: 25, group: '25th' },
+    { name: 'Target', amount: 40, dueDay: 25, group: '25th' },
+    { name: 'Discover', amount: 230, dueDay: 25, group: '25th' }
+  ]
+};
+
+let appData = loadData();
+
+function money(v) {
+  return Number(v || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 }
 
-function unlock(){
-  const input=document.getElementById("passwordInput").value
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+}
 
-  if(!data.password){
-    localStorage.setItem("pass", input)
-    data.password=input
-  }
-
-  if(input===data.password){
-    document.getElementById("lockScreen").style.display="none"
-    document.getElementById("app").style.display="block"
-    render()
-  }else{
-    document.getElementById("error").innerText="Wrong password"
+function loadData() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) return JSON.parse(JSON.stringify(defaultData));
+  try {
+    return { ...JSON.parse(JSON.stringify(defaultData)), ...JSON.parse(raw) };
+  } catch {
+    return JSON.parse(JSON.stringify(defaultData));
   }
 }
 
-function render(){
-  let total10=0
-  let total25=0
+function unlockApp() {
+  const input = document.getElementById('passwordInput').value;
+  const confirm = document.getElementById('passwordConfirm').value;
+  const savedPassword = localStorage.getItem(PASSWORD_KEY);
+  const err = document.getElementById('lockError');
 
-  const c10=document.getElementById("check10")
-  const c25=document.getElementById("check25")
-
-  c10.innerHTML=""
-  c25.innerHTML=""
-
-  data.bills10.forEach(b=>{
-    total10+=b.amt
-    c10.innerHTML+=`<p>${b.name} - $${b.amt}</p>`
-  })
-
-  data.bills25.forEach(b=>{
-    total25+=b.amt
-    c25.innerHTML+=`<p>${b.name} - $${b.amt}</p>`
-  })
-
-  document.getElementById("remaining10").innerHTML=
-    "Remaining: <span class='"+(data.paycheck-total10<0?"red":"green")+"'>$"+(data.paycheck-total10)+"</span>"
-
-  document.getElementById("remaining25").innerHTML=
-    "Remaining: <span class='"+(data.paycheck-total25<0?"red":"green")+"'>$"+(data.paycheck-total25)+"</span>"
-
-  new Chart(document.getElementById("chart"),{
-    type:"doughnut",
-    data:{
-      labels:["Paid","Remaining"],
-      datasets:[{
-        data:[data.totalLimit-data.totalDebt,data.totalDebt],
-        backgroundColor:["#22c55e","#ef4444"]
-      }]
+  if (!savedPassword) {
+    if (!input || input.length < 4) {
+      err.textContent = 'Use at least 4 characters.';
+      return;
     }
-  })
+    if (input !== confirm) {
+      err.textContent = 'Passwords do not match.';
+      return;
+    }
+    localStorage.setItem(PASSWORD_KEY, input);
+    sessionStorage.setItem(SESSION_KEY, 'unlocked');
+  } else {
+    if (input !== savedPassword) {
+      err.textContent = 'Wrong password.';
+      return;
+    }
+    sessionStorage.setItem(SESSION_KEY, 'unlocked');
+  }
+
+  err.textContent = '';
+  showApp();
+}
+
+function showApp() {
+  document.getElementById('lockScreen').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  render();
+}
+
+function lockNow() {
+  sessionStorage.removeItem(SESSION_KEY);
+  location.reload();
+}
+
+function resetAll() {
+  localStorage.removeItem(STORAGE_KEY);
+  appData = JSON.parse(JSON.stringify(defaultData));
+  saveData();
+  render();
+}
+
+function updateCheckAmount(v) {
+  appData.paycheck = Number(v || 0);
+  saveData();
+  render();
+}
+
+function updateSecondJob(v) {
+  appData.secondJobMonthly = Number(v || 0);
+  saveData();
+  render();
+}
+
+function updateBill(index, field, value) {
+  appData.bills[index][field] = field === 'name' || field === 'group' ? value : Number(value || 0);
+  saveData();
+  render();
+}
+
+function updateDebt(index, field, value) {
+  appData.debts[index][field] = field === 'name' ? value : Number(value || 0);
+  saveData();
+  render();
+}
+
+function render() {
+  const paycheck = appData.paycheck;
+  const secondJob = appData.secondJobMonthly;
+  const monthlyIncome = paycheck * 2 + secondJob;
+
+  document.getElementById('checkAmountValue').textContent = money(paycheck);
+  document.getElementById('checkAmountInput').value = paycheck;
+  document.getElementById('secondJobValue').textContent = money(secondJob);
+  document.getElementById('secondJobInput').value = secondJob;
+  document.getElementById('monthlyIncomeValue').textContent = money(monthlyIncome);
+
+  const totalDebt = appData.debts.reduce((s, d) => s + Number(d.balance || 0), 0);
+  const totalLimit = appData.debts.reduce((s, d) => s + Number(d.limit || 0), 0);
+  const paid = Math.max(totalLimit - totalDebt, 0);
+  const percentPaid = totalLimit ? ((paid / totalLimit) * 100).toFixed(1) : '0.0';
+  document.getElementById('percentPaidPill').textContent = percentPaid + '% paid off';
+
+  const tenBills = appData.bills.filter(b => b.group === '10th');
+  const twentyFiveBills = appData.bills.filter(b => b.group === '25th');
+  const total10 = tenBills.reduce((s, b) => s + Number(b.amount || 0), 0);
+  const total25 = twentyFiveBills.reduce((s, b) => s + Number(b.amount || 0), 0);
+  const rem10 = paycheck - total10;
+  const rem25 = paycheck - total25;
+
+  document.getElementById('check10List').innerHTML = tenBills.map(b => `
+    <div class="row"><span>${b.name}</span><strong>${money(b.amount)}</strong></div>
+  `).join('');
+  document.getElementById('check25List').innerHTML = twentyFiveBills.map(b => `
+    <div class="row"><span>${b.name}</span><strong>${money(b.amount)}</strong></div>
+  `).join('');
+  document.getElementById('check10Total').textContent = money(total10);
+  document.getElementById('check25Total').textContent = money(total25);
+  document.getElementById('check10Remaining').innerHTML = `<span class="${rem10 < 0 ? 'red' : 'green'}">${money(rem10)}</span>`;
+  document.getElementById('check25Remaining').innerHTML = `<span class="${rem25 < 0 ? 'red' : 'green'}">${money(rem25)}</span>`;
+
+  let note = 'Both checks are working. Put extra money toward UMCU first, then Capital One, to improve utilization fastest.';
+  if (rem10 < 0) note = `Your 10th check is short by ${money(Math.abs(rem10))}. Move Earnest, NFCU, or Capital One closer to the 25th.`;
+  if (rem25 < 0) note = `Your 25th check is short by ${money(Math.abs(rem25))}. Move one bill back toward the 10th.`;
+  document.getElementById('smartNote').textContent = note;
+
+  const billsList = document.getElementById('billsList');
+  billsList.innerHTML = appData.bills.map((bill, i) => `
+    <div class="summary-box" style="margin-bottom:12px">
+      <div class="grid grid-2">
+        <div>
+          <label class="small muted">Bill Name</label>
+          <input value="${bill.name}" onchange="updateBill(${i}, 'name', this.value)" />
+        </div>
+        <div>
+          <label class="small muted">Amount</label>
+          <input type="number" value="${bill.amount}" onchange="updateBill(${i}, 'amount', this.value)" />
+        </div>
+        <div>
+          <label class="small muted">Due Day</label>
+          <input type="number" value="${bill.dueDay}" onchange="updateBill(${i}, 'dueDay', this.value)" />
+        </div>
+        <div>
+          <label class="small muted">Assigned Check</label>
+          <select onchange="updateBill(${i}, 'group', this.value)">
+            <option value="10th" ${bill.group === '10th' ? 'selected' : ''}>10th Check</option>
+            <option value="25th" ${bill.group === '25th' ? 'selected' : ''}>25th Check</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  const debtsList = document.getElementById('debtsList');
+  debtsList.innerHTML = appData.debts.map((debt, i) => {
+    const util = debt.limit ? Math.min((debt.balance / debt.limit) * 100, 100) : 0;
+    return `
+      <div class="summary-box" style="margin-bottom:12px">
+        <div class="row" style="padding-top:0">
+          <strong>${debt.name}</strong>
+          <span class="pill">${util.toFixed(1)}% utilization</span>
+        </div>
+        <div class="progress"><div style="width:${util}%"></div></div>
+        <div class="grid grid-3">
+          <div>
+            <label class="small muted">Balance</label>
+            <input type="number" value="${debt.balance}" onchange="updateDebt(${i}, 'balance', this.value)" />
+          </div>
+          <div>
+            <label class="small muted">Limit / Original</label>
+            <input type="number" value="${debt.limit}" onchange="updateDebt(${i}, 'limit', this.value)" />
+          </div>
+          <div>
+            <label class="small muted">Minimum</label>
+            <input type="number" value="${debt.min}" onchange="updateDebt(${i}, 'min', this.value)" />
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const ctx = document.getElementById('chart');
+  if (chartInstance) chartInstance.destroy();
+  chartInstance = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Paid Off', 'Remaining'],
+      datasets: [{
+        data: [paid, totalDebt],
+        backgroundColor: ['#22c55e', '#ef4444'],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      plugins: {
+        legend: { labels: { color: '#ffffff' } }
+      }
+    }
+  });
+}
+
+if (sessionStorage.getItem(SESSION_KEY) === 'unlocked') {
+  showApp();
 }
 </script>
-
 </body>
 </html>

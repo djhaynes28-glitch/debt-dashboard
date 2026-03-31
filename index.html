@@ -119,20 +119,122 @@
       border-radius: 14px;
       margin-top: 12px;
     }
+    .lock-shell {
+      min-height: calc(100vh - 36px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .lock-card {
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+      padding: 28px 22px;
+      border-radius: 28px;
+      background: linear-gradient(180deg, rgba(17,17,17,.96), rgba(8,8,8,.98));
+      border: 1px solid rgba(255,255,255,.08);
+      box-shadow: 0 30px 80px rgba(0,0,0,.45);
+    }
+    .lock-time {
+      font-size: 52px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+    .lock-date {
+      color: var(--muted);
+      margin-bottom: 28px;
+      font-size: 15px;
+    }
+    .pin-dots {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin: 18px 0 22px;
+    }
+    .pin-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      border: 2px solid rgba(255,255,255,.5);
+      background: transparent;
+      transition: all .15s ease;
+    }
+    .pin-dot.filled {
+      background: white;
+      border-color: white;
+      transform: scale(1.05);
+    }
+    .pin-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 78px);
+      justify-content: center;
+      gap: 14px;
+      margin-top: 10px;
+    }
+    .pin-btn {
+      width: 78px;
+      height: 78px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.08);
+      color: white;
+      font-size: 28px;
+      font-weight: 600;
+      backdrop-filter: blur(4px);
+    }
+    .pin-btn:active {
+      transform: scale(.97);
+      background: rgba(255,255,255,.14);
+    }
+    .pin-btn.secondary {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .3px;
+    }
+    .lock-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+    .lock-subtitle {
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 6px;
+    }
   </style>
 </head>
 <body>
 <div class="wrap">
 
-  <div id="lockScreen" class="card">
-    <h2>🔒 Debt Dashboard Lock</h2>
-    <p class="muted" style="margin-bottom:14px">First time: create a password. After that, enter it to unlock.</p>
-    <input type="password" id="passwordInput" placeholder="Enter password" />
-    <input type="password" id="passwordConfirm" placeholder="Confirm password (first time only)" />
-    <div class="top-actions">
-      <button class="btn-cyan" onclick="unlockApp()">Open Dashboard</button>
+  <div id="lockScreen" class="lock-shell">
+    <div class="lock-card">
+      <div class="lock-time" id="lockTime">12:00</div>
+      <div class="lock-date" id="lockDate">Monday, January 1</div>
+      <div class="lock-title">Debt Dashboard</div>
+      <div class="lock-subtitle">Enter PIN to unlock</div>
+      <div class="pin-dots" id="pinDots">
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+      </div>
+      <p id="lockError" class="red small" style="min-height:18px; margin-bottom:10px"></p>
+      <div class="pin-pad">
+        <button class="pin-btn" onclick="pressPin('1')">1</button>
+        <button class="pin-btn" onclick="pressPin('2')">2</button>
+        <button class="pin-btn" onclick="pressPin('3')">3</button>
+        <button class="pin-btn" onclick="pressPin('4')">4</button>
+        <button class="pin-btn" onclick="pressPin('5')">5</button>
+        <button class="pin-btn" onclick="pressPin('6')">6</button>
+        <button class="pin-btn" onclick="pressPin('7')">7</button>
+        <button class="pin-btn" onclick="pressPin('8')">8</button>
+        <button class="pin-btn" onclick="pressPin('9')">9</button>
+        <button class="pin-btn secondary" onclick="clearPin()">CLEAR</button>
+        <button class="pin-btn" onclick="pressPin('0')">0</button>
+        <button class="pin-btn secondary" onclick="backspacePin()">DELETE</button>
+      </div>
     </div>
-    <p id="lockError" class="red small" style="margin-top:10px"></p>
   </div>
 
   <div id="app" class="hidden">
@@ -210,8 +312,10 @@
 <script>
 const STORAGE_KEY = 'simple-debt-dashboard-v2';
 const PASSWORD_KEY = 'simple-debt-dashboard-password-v2';
+const FIXED_PIN = '1571';
 const SESSION_KEY = 'simple-debt-dashboard-session-v2';
 let chartInstance = null;
+let enteredPin = '';
 
 const defaultData = {
   paycheck: 1682,
@@ -264,32 +368,63 @@ function loadData() {
 }
 
 function unlockApp() {
-  const input = document.getElementById('passwordInput').value;
-  const confirm = document.getElementById('passwordConfirm').value;
-  const savedPassword = localStorage.getItem(PASSWORD_KEY);
   const err = document.getElementById('lockError');
 
-  if (!savedPassword) {
-    if (!input || input.length < 4) {
-      err.textContent = 'Use at least 4 characters.';
-      return;
-    }
-    if (input !== confirm) {
-      err.textContent = 'Passwords do not match.';
-      return;
-    }
-    localStorage.setItem(PASSWORD_KEY, input);
-    sessionStorage.setItem(SESSION_KEY, 'unlocked');
-  } else {
-    if (input !== savedPassword) {
-      err.textContent = 'Wrong password.';
-      return;
-    }
-    sessionStorage.setItem(SESSION_KEY, 'unlocked');
+  if (enteredPin !== FIXED_PIN) {
+    err.textContent = 'Wrong PIN.';
+    enteredPin = '';
+    updatePinDots();
+    return;
   }
 
+  localStorage.setItem(SESSION_KEY, 'unlocked');
   err.textContent = '';
+  enteredPin = '';
+  updatePinDots();
   showApp();
+}
+
+function pressPin(num) {
+  if (enteredPin.length >= 4) return;
+  enteredPin += num;
+  document.getElementById('lockError').textContent = '';
+  updatePinDots();
+  if (enteredPin.length === 4) {
+    setTimeout(unlockApp, 120);
+  }
+}
+
+function clearPin() {
+  enteredPin = '';
+  document.getElementById('lockError').textContent = '';
+  updatePinDots();
+}
+
+function backspacePin() {
+  enteredPin = enteredPin.slice(0, -1);
+  document.getElementById('lockError').textContent = '';
+  updatePinDots();
+}
+
+function updatePinDots() {
+  const dots = document.querySelectorAll('#pinDots .pin-dot');
+  dots.forEach((dot, index) => {
+    if (index < enteredPin.length) {
+      dot.classList.add('filled');
+    } else {
+      dot.classList.remove('filled');
+    }
+  });
+}
+
+function updateLockClock() {
+  const now = new Date();
+  const time = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const date = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+  const timeEl = document.getElementById('lockTime');
+  const dateEl = document.getElementById('lockDate');
+  if (timeEl) timeEl.textContent = time;
+  if (dateEl) dateEl.textContent = date;
 }
 
 function showApp() {
@@ -299,7 +434,7 @@ function showApp() {
 }
 
 function lockNow() {
-  sessionStorage.removeItem(SESSION_KEY);
+  localStorage.removeItem(SESSION_KEY);
   location.reload();
 }
 
@@ -449,7 +584,11 @@ function render() {
   });
 }
 
-if (sessionStorage.getItem(SESSION_KEY) === 'unlocked') {
+updateLockClock();
+setInterval(updateLockClock, 1000);
+updatePinDots();
+
+if (localStorage.getItem(SESSION_KEY) === 'unlocked') {
   showApp();
 }
 </script>
